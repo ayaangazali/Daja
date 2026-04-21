@@ -110,13 +110,14 @@ export function OwnershipTab({ ticker }: { ticker: string }): React.JSX.Element 
                 <td className="py-1 truncate pr-2">{t.name}</td>
                 <td
                   className={cn(
-                    'py-1 text-[10px]',
+                    'max-w-[12rem] truncate py-1 text-[10px]',
                     t.transaction.toLowerCase().includes('purchase')
                       ? 'text-[var(--color-pos)]'
                       : t.transaction.toLowerCase().includes('sale')
                         ? 'text-[var(--color-neg)]'
                         : 'text-[var(--color-fg-muted)]'
                   )}
+                  title={t.transaction}
                 >
                   {t.transaction}
                 </td>
@@ -136,13 +137,7 @@ export function OwnershipTab({ ticker }: { ticker: string }): React.JSX.Element 
   )
 }
 
-function Stat({
-  label,
-  value
-}: {
-  label: string
-  value: string | null
-}): React.JSX.Element {
+function Stat({ label, value }: { label: string; value: string | null }): React.JSX.Element {
   return (
     <div className="rounded-md border border-[var(--color-border)] bg-[var(--color-bg-elev)] p-3">
       <div className="text-[10px] text-[var(--color-fg-muted)]">{label}</div>

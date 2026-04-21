@@ -5,6 +5,8 @@ import { fetchHistorical, fetchQuote, searchTickers } from '../services/finance/
 import { fetchFundamentals } from '../services/finance/fundamentals'
 import { fetchOptions, fetchOwnership, fetchStatements } from '../services/finance/statements'
 import { fetchNews, fetchRedditMentions, fetchSecFilings } from '../services/finance/news'
+import { fetchEarningsCalendar } from '../services/finance/earnings'
+import { fetchScreener } from '../services/finance/screener'
 
 const QuotePayload = z.object({ ticker: z.string().min(1) })
 const HistoricalPayload = z.object({ ticker: z.string().min(1), range: z.string().min(1) })
@@ -52,5 +54,14 @@ export function registerFinanceIpc(): void {
   ipcMain.handle(IPC_CHANNELS.financeReddit, async (_e, raw) => {
     const { ticker } = QuotePayload.parse(raw)
     return fetchRedditMentions(ticker)
+  })
+  ipcMain.handle(IPC_CHANNELS.financeEarningsCal, async (_e, raw) => {
+    const parsed = z.object({ daysAhead: z.number().optional() }).parse(raw ?? {})
+    return fetchEarningsCalendar(parsed.daysAhead ?? 14)
+  })
+  ipcMain.handle(IPC_CHANNELS.financeScreener, async (_e, raw) => {
+    const parsed = z.object({ id: z.string().min(1), count: z.number().optional() }).parse(raw)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return fetchScreener(parsed.id as any, parsed.count ?? 25)
   })
 }

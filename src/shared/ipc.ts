@@ -58,8 +58,6 @@ export const IPC_CHANNELS = {
   prefsSetAiModule: 'prefs:set-ai-module',
   prefsSetModel: 'prefs:set-model',
   prefsSetTheme: 'prefs:set-theme',
-  dbExec: 'db:exec',
-  dbQuery: 'db:query',
   aiChatStart: 'ai:chat:start',
   aiChatChunk: 'ai:chat:chunk',
   aiChatDone: 'ai:chat:done',
@@ -75,11 +73,17 @@ export const IPC_CHANNELS = {
   financeNews: 'finance:news',
   financeFilings: 'finance:filings',
   financeReddit: 'finance:reddit',
+  financeEarningsCal: 'finance:earnings-cal',
+  financeScreener: 'finance:screener',
   pdfMerge: 'pdf:merge',
   pdfSplit: 'pdf:split',
   pdfInfo: 'pdf:info',
   pdfOpen: 'pdf:open',
   sportsScoreboard: 'sports:scoreboard',
   sportsStandings: 'sports:standings',
-  sportsSchedule: 'sports:schedule'
+  sportsSchedule: 'sports:schedule',
+  windowAlwaysOnTop: 'window:always-on-top',
+  windowToggleDevtools: 'window:toggle-devtools',
+  notify: 'notify',
+  fsSavePath: 'fs:save-path'
 } as const

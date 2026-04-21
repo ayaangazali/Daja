@@ -112,40 +112,70 @@ function mapCashflow(rows: Obj[]): CashflowRow[] {
 }
 
 export async function fetchStatements(symbol: string): Promise<Statements> {
+  // Primary: fundamentals-timeseries (richer + reliable for Cost/Gross/OpExp)
+  const { fetchIncomeTs, fetchBalanceTs, fetchCashflowTs } = await import('./statementsTimeseries')
+  const [
+    incomeAnnualTs,
+    incomeQuarterlyTs,
+    balanceAnnualTs,
+    balanceQuarterlyTs,
+    cashAnnualTs,
+    cashQuarterlyTs
+  ] = await Promise.all([
+    fetchIncomeTs(symbol, 'annual').catch(() => []),
+    fetchIncomeTs(symbol, 'quarterly').catch(() => []),
+    fetchBalanceTs(symbol, 'annual').catch(() => []),
+    fetchBalanceTs(symbol, 'quarterly').catch(() => []),
+    fetchCashflowTs(symbol, 'annual').catch(() => []),
+    fetchCashflowTs(symbol, 'quarterly').catch(() => [])
+  ])
+
+  const hasData = incomeAnnualTs.length + incomeQuarterlyTs.length + balanceAnnualTs.length > 0
+
+  if (hasData) {
+    return {
+      symbol,
+      incomeAnnual: incomeAnnualTs,
+      incomeQuarterly: incomeQuarterlyTs,
+      balanceAnnual: balanceAnnualTs,
+      balanceQuarterly: balanceQuarterlyTs,
+      cashAnnual: cashAnnualTs,
+      cashQuarterly: cashQuarterlyTs
+    }
+  }
+
+  // Fallback: legacy quoteSummary modules
   const url = `https://query1.finance.yahoo.com/v10/finance/quoteSummary/${encodeURIComponent(
     symbol
   )}?modules=${STATEMENT_MODULES}`
-  const res = await fetch(url, {
-    headers: { 'User-Agent': 'Mozilla/5.0 (NexusHub)', Accept: 'application/json' }
-  })
+  const { yahooFetch } = await import('./yahooAuth')
+  const res = await yahooFetch(url)
   if (!res.ok) throw new Error(`Yahoo statements ${res.status}`)
   const json = (await res.json()) as {
     quoteSummary?: { result?: Obj[]; error?: { description?: string } | null }
   }
   const r = json.quoteSummary?.result?.[0]
   if (!r) throw new Error(json.quoteSummary?.error?.description ?? 'No statements')
-  const incomeAnnual = mapIncome(((r.incomeStatementHistory as Obj)?.incomeStatementHistory as Obj[]) ?? [])
-  const incomeQuarterly = mapIncome(
-    ((r.incomeStatementHistoryQuarterly as Obj)?.incomeStatementHistory as Obj[]) ?? []
-  )
-  const balanceAnnual = mapBalance(((r.balanceSheetHistory as Obj)?.balanceSheetStatements as Obj[]) ?? [])
-  const balanceQuarterly = mapBalance(
-    ((r.balanceSheetHistoryQuarterly as Obj)?.balanceSheetStatements as Obj[]) ?? []
-  )
-  const cashAnnual = mapCashflow(
-    ((r.cashflowStatementHistory as Obj)?.cashflowStatements as Obj[]) ?? []
-  )
-  const cashQuarterly = mapCashflow(
-    ((r.cashflowStatementHistoryQuarterly as Obj)?.cashflowStatements as Obj[]) ?? []
-  )
   return {
     symbol,
-    incomeAnnual,
-    incomeQuarterly,
-    balanceAnnual,
-    balanceQuarterly,
-    cashAnnual,
-    cashQuarterly
+    incomeAnnual: mapIncome(
+      ((r.incomeStatementHistory as Obj)?.incomeStatementHistory as Obj[]) ?? []
+    ),
+    incomeQuarterly: mapIncome(
+      ((r.incomeStatementHistoryQuarterly as Obj)?.incomeStatementHistory as Obj[]) ?? []
+    ),
+    balanceAnnual: mapBalance(
+      ((r.balanceSheetHistory as Obj)?.balanceSheetStatements as Obj[]) ?? []
+    ),
+    balanceQuarterly: mapBalance(
+      ((r.balanceSheetHistoryQuarterly as Obj)?.balanceSheetStatements as Obj[]) ?? []
+    ),
+    cashAnnual: mapCashflow(
+      ((r.cashflowStatementHistory as Obj)?.cashflowStatements as Obj[]) ?? []
+    ),
+    cashQuarterly: mapCashflow(
+      ((r.cashflowStatementHistoryQuarterly as Obj)?.cashflowStatements as Obj[]) ?? []
+    )
   }
 }
 
@@ -198,9 +228,8 @@ export async function fetchOwnership(symbol: string): Promise<Ownership> {
   const url = `https://query1.finance.yahoo.com/v10/finance/quoteSummary/${encodeURIComponent(
     symbol
   )}?modules=${OWNERSHIP_MODULES}`
-  const res = await fetch(url, {
-    headers: { 'User-Agent': 'Mozilla/5.0 (NexusHub)', Accept: 'application/json' }
-  })
+  const { yahooFetch } = await import('./yahooAuth')
+  const res = await yahooFetch(url)
   if (!res.ok) throw new Error(`Yahoo ownership ${res.status}`)
   const json = (await res.json()) as {
     quoteSummary?: { result?: Obj[]; error?: { description?: string } | null }
@@ -277,9 +306,8 @@ export interface OptionsChain {
 export async function fetchOptions(symbol: string, expiration?: number): Promise<OptionsChain> {
   const suffix = expiration ? `?date=${expiration}` : ''
   const url = `https://query1.finance.yahoo.com/v7/finance/options/${encodeURIComponent(symbol)}${suffix}`
-  const res = await fetch(url, {
-    headers: { 'User-Agent': 'Mozilla/5.0 (NexusHub)', Accept: 'application/json' }
-  })
+  const { yahooFetch } = await import('./yahooAuth')
+  const res = await yahooFetch(url)
   if (!res.ok) throw new Error(`Yahoo options ${res.status}`)
   const json = (await res.json()) as {
     optionChain?: { result?: Obj[]; error?: { description?: string } | null }
@@ -307,7 +335,7 @@ export async function fetchOptions(symbol: string, expiration?: number): Promise
     underlyingPrice: num(quote.regularMarketPrice) ?? 0,
     expirationDates: (r.expirationDates as number[]) ?? [],
     currentExpiration:
-      num((chain as Obj).expirationDate) ?? ((r.expirationDates as number[])?.[0] ?? 0),
+      num((chain as Obj).expirationDate) ?? (r.expirationDates as number[])?.[0] ?? 0,
     calls: (((chain as Obj).calls as Obj[]) ?? []).map(mapContract),
     puts: (((chain as Obj).puts as Obj[]) ?? []).map(mapContract)
   }
