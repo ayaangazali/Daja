@@ -1,0 +1,46 @@
+import { useState } from 'react'
+import { useParams } from 'react-router-dom'
+import { useQuote } from '../../hooks/useFinance'
+import { useFundamentals } from '../../hooks/useFundamentals'
+import { StockHeader } from './detail/StockHeader'
+import { DetailTabs, type DetailTab } from './detail/DetailTabs'
+import { OverviewTab } from './detail/tabs/OverviewTab'
+import { FinancialsTab } from './detail/tabs/FinancialsTab'
+import { TechnicalsTab } from './detail/tabs/TechnicalsTab'
+import { EarningsTab } from './detail/tabs/EarningsTab'
+import { OwnershipTab } from './detail/tabs/OwnershipTab'
+import { OptionsTab } from './detail/tabs/OptionsTab'
+import { NewsTab } from './detail/tabs/NewsTab'
+import { SentimentTab } from './detail/tabs/SentimentTab'
+import { SimulationTab } from './detail/tabs/SimulationTab'
+
+export function StockDetail(): React.JSX.Element {
+  const { ticker = '' } = useParams<{ ticker: string }>()
+  const upper = ticker.toUpperCase()
+  const [tab, setTab] = useState<DetailTab>('Overview')
+  const { data: quote } = useQuote(upper)
+  const { data: fundamentals, error: fundError } = useFundamentals(upper)
+
+  return (
+    <div className="flex h-full flex-col">
+      <StockHeader ticker={upper} quote={quote} fundamentals={fundamentals} />
+      <DetailTabs tab={tab} onChange={setTab} />
+      <div className="flex-1 overflow-y-auto">
+        {tab === 'Overview' && <OverviewTab ticker={upper} fundamentals={fundamentals} />}
+        {tab === 'Financials' && <FinancialsTab ticker={upper} />}
+        {tab === 'Technicals' && <TechnicalsTab ticker={upper} />}
+        {tab === 'Earnings' && <EarningsTab ticker={upper} />}
+        {tab === 'Options' && <OptionsTab ticker={upper} />}
+        {tab === 'Ownership' && <OwnershipTab ticker={upper} />}
+        {tab === 'News' && <NewsTab ticker={upper} />}
+        {tab === 'Sentiment' && <SentimentTab ticker={upper} />}
+        {tab === 'Simulation' && <SimulationTab ticker={upper} />}
+      </div>
+      {fundError && (
+        <div className="border-t border-[var(--color-border)] bg-[var(--color-neg)]/10 p-2 text-[10px] text-[var(--color-neg)]">
+          Fundamentals load failed: {fundError.message}
+        </div>
+      )}
+    </div>
+  )
+}
