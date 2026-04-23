@@ -117,11 +117,15 @@ describe('Fundamentals type contract', () => {
       insiderPercent: null,
       institutionalPercent: null,
       shortPercent: null,
+      sharesShort: null,
+      sharesShortPriorMonth: null,
+      shortRatio: null,
       targetHigh: null,
       targetLow: null,
       targetMean: null,
       recommendationMean: null,
       recommendations: null,
+      recommendationTrend: [],
       earningsHistory: []
     }
     expect(f.symbol).toBe('X')

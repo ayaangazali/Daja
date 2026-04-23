@@ -38,6 +38,9 @@ export interface Fundamentals {
   insiderPercent: number | null
   institutionalPercent: number | null
   shortPercent: number | null
+  sharesShort: number | null
+  sharesShortPriorMonth: number | null
+  shortRatio: number | null
   targetHigh: number | null
   targetLow: number | null
   targetMean: number | null
@@ -49,6 +52,14 @@ export interface Fundamentals {
     sell: number
     strongSell: number
   } | null
+  recommendationTrend: {
+    period: string
+    strongBuy: number
+    buy: number
+    hold: number
+    sell: number
+    strongSell: number
+  }[]
   earningsHistory: {
     quarter: string
     epsActual: number | null

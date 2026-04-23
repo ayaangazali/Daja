@@ -44,6 +44,9 @@ export interface Fundamentals {
   insiderPercent: number | null
   institutionalPercent: number | null
   shortPercent: number | null
+  sharesShort: number | null
+  sharesShortPriorMonth: number | null
+  shortRatio: number | null
   // analyst
   targetHigh: number | null
   targetLow: number | null
@@ -56,6 +59,14 @@ export interface Fundamentals {
     sell: number
     strongSell: number
   } | null
+  recommendationTrend: {
+    period: string
+    strongBuy: number
+    buy: number
+    hold: number
+    sell: number
+    strongSell: number
+  }[]
   // earnings surprises
   earningsHistory: {
     quarter: string
@@ -201,6 +212,9 @@ export async function fetchFundamentals(symbol: string): Promise<Fundamentals> {
     insiderPercent: num(ks.heldPercentInsiders),
     institutionalPercent: num(ks.heldPercentInstitutions),
     shortPercent: num(ks.shortPercentOfFloat),
+    sharesShort: num(ks.sharesShort),
+    sharesShortPriorMonth: num(ks.sharesShortPriorMonth),
+    shortRatio: num(ks.shortRatio),
     targetHigh: num(fd.targetHighPrice),
     targetLow: num(fd.targetLowPrice),
     targetMean: num(fd.targetMeanPrice),
@@ -214,6 +228,14 @@ export async function fetchFundamentals(symbol: string): Promise<Fundamentals> {
           strongSell: num(latestRec.strongSell) ?? 0
         }
       : null,
+    recommendationTrend: rt.map((r) => ({
+      period: String(r.period ?? ''),
+      strongBuy: num(r.strongBuy) ?? 0,
+      buy: num(r.buy) ?? 0,
+      hold: num(r.hold) ?? 0,
+      sell: num(r.sell) ?? 0,
+      strongSell: num(r.strongSell) ?? 0
+    })),
     earningsHistory: eh.map((h) => ({
       quarter: String((h.quarter as Obj)?.fmt ?? ''),
       epsActual: num(h.epsActual),
