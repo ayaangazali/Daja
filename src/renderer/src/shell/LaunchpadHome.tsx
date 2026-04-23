@@ -16,11 +16,15 @@ import {
   Newspaper,
   FlaskConical,
   Search,
-  Command
+  Command,
+  Moon,
+  Sun,
+  Settings2
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '../lib/cn'
 import { useUIStore } from '../stores/uiStore'
+import { useSetTheme } from '../hooks/usePrefs'
 
 type Hue = 'accent' | 'blue' | 'green' | 'amber' | 'rose' | 'violet' | 'teal' | 'slate'
 
@@ -153,6 +157,15 @@ const APPS: AppTile[] = [
     group: 'tools'
   },
   {
+    id: 'quicksetup',
+    name: 'Quick setup',
+    description: 'One API key · enables every AI feature',
+    route: '/quick-setup',
+    icon: Sparkles,
+    hue: 'accent',
+    group: 'system'
+  },
+  {
     id: 'settings',
     name: 'Settings',
     description: 'API keys · theme · AI providers',
@@ -172,6 +185,14 @@ export function LaunchpadHome(): React.JSX.Element {
   const [focusIdx, setFocusIdx] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
   const setPalette = useUIStore((s) => s.setPalette)
+  const theme = useUIStore((s) => s.theme)
+  const setLocalTheme = useUIStore((s) => s.setTheme)
+  const setThemePref = useSetTheme()
+  const flipTheme = (): void => {
+    const next = theme === 'dark' ? 'light' : 'dark'
+    setLocalTheme(next)
+    setThemePref.mutate(next)
+  }
 
   const [recent, setRecent] = useState<string[]>(() => {
     try {
@@ -248,17 +269,27 @@ export function LaunchpadHome(): React.JSX.Element {
   }, [orderedApps.length, focusIdx])
 
   return (
-    <div className="launchpad-bg flex h-full flex-col overflow-auto">
-      <div className="mx-auto flex w-full max-w-5xl flex-col px-6 pt-10 pb-14">
+    <div className="launchpad-bg relative flex h-full flex-col overflow-auto">
+      {/* Floating top-right controls */}
+      <div className="absolute right-4 top-4 z-10 flex items-center gap-1">
+        <button
+          onClick={flipTheme}
+          title="Toggle theme"
+          className="rounded-full border border-[var(--color-border)] bg-[var(--color-bg-elev)]/70 p-2 text-[var(--color-fg-muted)] backdrop-blur hover:text-[var(--color-fg)]"
+        >
+          {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+        </button>
+        <button
+          onClick={() => navigate('/settings')}
+          title="Settings"
+          className="rounded-full border border-[var(--color-border)] bg-[var(--color-bg-elev)]/70 p-2 text-[var(--color-fg-muted)] backdrop-blur hover:text-[var(--color-fg)]"
+        >
+          <Settings2 className="h-4 w-4" />
+        </button>
+      </div>
+      <div className="mx-auto flex w-full max-w-5xl flex-col px-6 pt-8 pb-14">
         {/* Hero */}
-        <div className="mb-8 text-center">
-          <div className="serif mb-2 text-[36px] font-medium leading-tight tracking-tight text-[var(--color-fg)]">
-            Daja
-          </div>
-          <div className="text-[13px] text-[var(--color-fg-muted)]">
-            Your personal command center for finance, research, and everyday tools.
-          </div>
-        </div>
+        <LaunchpadHero />
 
         {/* Search */}
         <div className="mx-auto mb-8 w-full max-w-md">
@@ -289,48 +320,62 @@ export function LaunchpadHome(): React.JSX.Element {
           <div className="mt-16 text-center text-[13px] text-[var(--color-fg-muted)]">
             No apps match “{query}”.
           </div>
+        ) : query ? (
+          // Search mode: flat grid, no groupings
+          <div className="grid gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4" role="grid">
+            {orderedApps.map((app, i) => (
+              <Tile
+                key={app.id}
+                app={app}
+                index={i}
+                focused={i === focusIdx}
+                onLaunch={launch}
+                onFocus={() => setFocusIdx(i)}
+              />
+            ))}
+          </div>
         ) : (
-          <div
-            className="grid gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4"
-            role="grid"
-          >
-            {orderedApps.map((app, i) => {
-              const Icon = app.icon
-              const isFocused = i === focusIdx
+          // Default: grouped sections
+          <div className="space-y-10">
+            {(
+              [
+                { key: 'finance', label: 'Finance' },
+                { key: 'tools', label: 'Everyday tools' },
+                { key: 'system', label: 'System' }
+              ] as const
+            ).map((section) => {
+              const tiles = orderedApps.filter((a) => a.group === section.key)
+              if (tiles.length === 0) return null
               return (
-                <button
-                  key={app.id}
-                  onClick={() => launch(app)}
-                  onFocus={() => setFocusIdx(i)}
-                  className={cn(
-                    'launchpad-tile flex flex-col items-center gap-3 rounded-2xl border p-5 text-center',
-                    'border-[var(--color-border)] bg-[var(--color-bg-elev)]',
-                    isFocused &&
-                      'border-[var(--color-accent)]/60 ring-2 ring-[var(--color-accent)]/25'
-                  )}
-                  style={{ animationDelay: `${Math.min(i, 20) * 25}ms` }}
-                >
-                  <span
-                    className="launchpad-icon flex h-16 w-16 items-center justify-center"
-                    data-hue={app.hue}
-                  >
-                    <Icon className="h-8 w-8" strokeWidth={1.6} />
-                  </span>
-                  <div>
-                    <div className="text-[13px] font-semibold text-[var(--color-fg)]">
-                      {app.name}
-                    </div>
-                    <div className="mt-0.5 text-[11px] leading-snug text-[var(--color-fg-muted)]">
-                      {app.description}
-                    </div>
+                <div key={section.key}>
+                  <div className="serif mb-4 text-[14px] font-medium tracking-tight text-[var(--color-fg-muted)]">
+                    {section.label}
                   </div>
-                </button>
+                  <div
+                    className="grid gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4"
+                    role="grid"
+                  >
+                    {tiles.map((app) => {
+                      const idx = orderedApps.indexOf(app)
+                      return (
+                        <Tile
+                          key={app.id}
+                          app={app}
+                          index={idx}
+                          focused={idx === focusIdx}
+                          onLaunch={launch}
+                          onFocus={() => setFocusIdx(idx)}
+                        />
+                      )
+                    })}
+                  </div>
+                </div>
               )
             })}
           </div>
         )}
 
-        <div className="mt-10 flex items-center justify-center gap-4 text-[10px] text-[var(--color-fg-muted)]">
+        <div className="mt-12 flex items-center justify-center gap-4 text-[10px] text-[var(--color-fg-muted)]">
           <span>↑↓←→ navigate</span>
           <span>·</span>
           <span>⏎ launch</span>
@@ -341,5 +386,109 @@ export function LaunchpadHome(): React.JSX.Element {
         </div>
       </div>
     </div>
+  )
+}
+
+function LaunchpadHero(): React.JSX.Element {
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 30_000)
+    return () => clearInterval(id)
+  }, [])
+
+  // NYSE market status
+  const marketStatus = useMemo((): {
+    label: string
+    tone: 'open' | 'pre' | 'post' | 'closed'
+  } => {
+    const et = new Date(now.toLocaleString('en-US', { timeZone: 'America/New_York' }))
+    const day = et.getDay()
+    if (day === 0 || day === 6) return { label: 'Market closed · weekend', tone: 'closed' }
+    const mins = et.getHours() * 60 + et.getMinutes()
+    if (mins >= 9 * 60 + 30 && mins < 16 * 60)
+      return { label: 'Market open · NYSE regular hours', tone: 'open' }
+    if (mins >= 4 * 60 && mins < 9 * 60 + 30)
+      return { label: 'Pre-market · opens 9:30 ET', tone: 'pre' }
+    if (mins >= 16 * 60 && mins < 20 * 60) return { label: 'After-hours · closes 8 PM ET', tone: 'post' }
+    return { label: 'Market closed · overnight', tone: 'closed' }
+  }, [now])
+
+  const greeting = useMemo(() => {
+    const h = now.getHours()
+    if (h < 5) return 'Up late'
+    if (h < 12) return 'Good morning'
+    if (h < 17) return 'Good afternoon'
+    if (h < 21) return 'Good evening'
+    return 'Good night'
+  }, [now])
+
+  const date = now.toLocaleDateString(undefined, {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric'
+  })
+
+  return (
+    <div className="mb-10 text-center">
+      <div className="mb-2 text-[12px] font-medium uppercase tracking-[0.16em] text-[var(--color-fg-muted)]">
+        {date}
+      </div>
+      <div className="serif mb-3 text-[48px] font-medium leading-[1.05] tracking-tight text-[var(--color-fg)]">
+        {greeting}.
+      </div>
+      <div className="mx-auto flex max-w-xl items-center justify-center gap-2 text-[13px] text-[var(--color-fg-muted)]">
+        <span
+          className={cn(
+            'inline-block h-2 w-2 rounded-full',
+            marketStatus.tone === 'open' && 'bg-[var(--color-pos)] shadow-[0_0_6px_var(--color-pos)]',
+            marketStatus.tone === 'pre' && 'bg-[var(--color-warn)]',
+            marketStatus.tone === 'post' && 'bg-[var(--color-warn)]',
+            marketStatus.tone === 'closed' && 'bg-[var(--color-fg-muted)]/50'
+          )}
+        />
+        {marketStatus.label}
+      </div>
+    </div>
+  )
+}
+
+function Tile({
+  app,
+  index,
+  focused,
+  onLaunch,
+  onFocus
+}: {
+  app: AppTile
+  index: number
+  focused: boolean
+  onLaunch: (app: AppTile) => void
+  onFocus: () => void
+}): React.JSX.Element {
+  const Icon = app.icon
+  return (
+    <button
+      onClick={() => onLaunch(app)}
+      onFocus={onFocus}
+      className={cn(
+        'launchpad-tile flex flex-col items-center gap-3 rounded-2xl border p-5 text-center',
+        'border-[var(--color-border)] bg-[var(--color-bg-elev)]',
+        focused && 'border-[var(--color-accent)]/60 ring-2 ring-[var(--color-accent)]/25'
+      )}
+      style={{ animationDelay: `${Math.min(index, 20) * 25}ms` }}
+    >
+      <span
+        className="launchpad-icon flex h-16 w-16 items-center justify-center"
+        data-hue={app.hue}
+      >
+        <Icon className="h-8 w-8" strokeWidth={1.6} />
+      </span>
+      <div>
+        <div className="text-[13px] font-semibold text-[var(--color-fg)]">{app.name}</div>
+        <div className="mt-0.5 text-[11px] leading-snug text-[var(--color-fg-muted)]">
+          {app.description}
+        </div>
+      </div>
+    </button>
   )
 }
